@@ -453,9 +453,10 @@ impl App {
             vec2(20.0, 20.0),
         );
         painter.image(self.logo.id(), logo, FULL_UV, Color32::WHITE);
-        painter.text(
-            pos2(logo.right() + 10.0, rect.center().y),
-            Align2::LEFT_CENTER,
+        paint_text_optical(
+            &painter,
+            pos2(logo.right() + 8.0, logo.center().y),
+            Align::Min,
             "Pixelift",
             semibold(14.0),
             TEXT,
@@ -506,9 +507,10 @@ impl App {
                 painter.rect_filled(r, 5, RAISED_HOVER);
             }
             let color = if selected { ON_ACCENT } else { MUTED };
-            painter.text(
+            paint_text_optical(
+                &painter,
                 r.center(),
-                Align2::CENTER_CENTER,
+                Align::Center,
                 label,
                 semibold(12.0),
                 color,
@@ -1215,6 +1217,28 @@ fn window_button(ui: &mut Ui, rect: Rect, kind: WindowButton, maximized: bool) -
         WindowButton::Close => "Close",
     };
     response.on_hover_text(tooltip)
+}
+
+/// Paints one line of text so that its visible glyphs, not its line box, are
+/// centred on `anchor.y`. Line boxes include room for descenders, which makes
+/// text centred the usual way sit lower than an icon next to it.
+fn paint_text_optical(
+    painter: &egui::Painter,
+    anchor: Pos2,
+    align: Align,
+    text: &str,
+    font: FontId,
+    color: Color32,
+) {
+    let galley = painter.layout_no_wrap(text.to_owned(), font, color);
+    let ink = galley.mesh_bounds;
+    let x = match align {
+        Align::Min => anchor.x - ink.left(),
+        Align::Center => anchor.x - ink.center().x,
+        Align::Max => anchor.x - ink.right(),
+    };
+    let pos = pos2(x, anchor.y - ink.center().y);
+    painter.galley(pos, galley, color);
 }
 
 /// The window edge or corner under the pointer, when it is close enough to resize.
