@@ -23,8 +23,8 @@ use pixelift::{Filter, Kind, Mode, Options, Size};
 use i18n::{Lang, Text};
 use worker::{Batch, Job, Msg};
 
-const ACCENT: Color32 = Color32::from_rgb(124, 92, 245);
-const ACCENT_HOVER: Color32 = Color32::from_rgb(142, 114, 250);
+const ACCENT: Color32 = Color32::from_rgb(238, 90, 50);
+const ACCENT_HOVER: Color32 = Color32::from_rgb(255, 136, 88);
 const OK: Color32 = Color32::from_rgb(80, 200, 120);
 const ERR: Color32 = Color32::from_rgb(235, 87, 87);
 const SUFFIX: &str = "_pixelift";
@@ -565,7 +565,7 @@ impl App {
                     self.cancel.store(true, Ordering::Relaxed);
                 }
             } else {
-                let label = format!("✨  {}  ({count})", t.enhance);
+                let label = format!("{}  ({count})", t.enhance);
                 let button = egui::Button::new(
                     RichText::new(label)
                         .size(16.0)
@@ -770,7 +770,7 @@ impl App {
             rect,
             16,
             if hovered {
-                Color32::from_rgba_unmultiplied(124, 92, 245, 22)
+                Color32::from_rgba_unmultiplied(238, 90, 50, 20)
             } else {
                 ui.visuals().faint_bg_color
             },
@@ -965,7 +965,7 @@ impl eframe::App for App {
                     egui::Order::Foreground,
                     egui::Id::new("drop-overlay"),
                 ));
-                painter.rect_filled(rect, 12, Color32::from_rgba_unmultiplied(20, 16, 40, 200));
+                painter.rect_filled(rect, 12, Color32::from_rgba_unmultiplied(16, 16, 18, 215));
                 painter.rect_stroke(
                     rect.shrink(6.0),
                     12,
