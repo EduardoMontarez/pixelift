@@ -27,6 +27,15 @@ fn owns_console() -> bool {
     false
 }
 
+/// Starts the desktop app (`pixelift-gui`) if it sits next to this exe.
+pub fn launch_gui() -> bool {
+    let Ok(exe) = std::env::current_exe() else {
+        return false;
+    };
+    let gui = exe.with_file_name(format!("pixelift-gui{}", std::env::consts::EXE_SUFFIX));
+    gui.is_file() && std::process::Command::new(gui).spawn().is_ok()
+}
+
 /// Keeps the window open so the results can be read.
 pub fn pause() {
     print!("\nPress Enter to close...");

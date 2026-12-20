@@ -1,12 +1,14 @@
-# pixelift
+# <img src="assets/icon.png" width="40" alt=""> pixelift
 
 [![CI](https://github.com/EduardoMontarez/pixelift/actions/workflows/ci.yml/badge.svg)](https://github.com/EduardoMontarez/pixelift/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
 **English** · [Türkçe](README.tr.md)
 
-A fast command-line tool (and Rust library) that **upscales and enhances images and animated GIFs**.
-It's a single small binary: no AI model downloads, no GPU, no Python.
+A fast desktop app and command-line tool (and Rust library) that **upscales and enhances images and
+animated GIFs**. No AI model downloads, no GPU, no Python: just two small programs.
+
+![The pixelift desktop app](docs/app.png)
 
 - **Photos and artwork**: Lanczos / bicubic upscaling with anti-ringing, edge-preserving denoise,
   JPEG block removal and halo-free sharpening.
@@ -39,13 +41,21 @@ All samples are generated procedurally by `cargo run --release --example samples
 ## Installation
 
 **Prebuilt binaries** for Windows, macOS and Linux are on the
-[Releases](https://github.com/EduardoMontarez/pixelift/releases) page. Download one, extract it and put
-`pixelift` somewhere on your `PATH`.
+[Releases](https://github.com/EduardoMontarez/pixelift/releases) page. Each download contains two
+programs:
+
+- `pixelift-gui`: the desktop app. On Windows, double-click `pixelift-gui.exe`.
+- `pixelift`: the command-line tool. Put it somewhere on your `PATH`.
+
+> The binaries are not code-signed (a signing certificate costs money), so Windows SmartScreen may
+> say "Windows protected your PC" the first time. Click **More info → Run anyway**. The release
+> binaries are built from this source code by GitHub Actions.
 
 **With Cargo** (Rust 1.88 or newer):
 
 ```sh
-cargo install --git https://github.com/EduardoMontarez/pixelift
+cargo install --git https://github.com/EduardoMontarez/pixelift pixelift       # command-line tool
+cargo install --git https://github.com/EduardoMontarez/pixelift pixelift-gui   # desktop app
 ```
 
 **From source**:
@@ -53,10 +63,23 @@ cargo install --git https://github.com/EduardoMontarez/pixelift
 ```sh
 git clone https://github.com/EduardoMontarez/pixelift
 cd pixelift
-cargo build --release   # binary: target/release/pixelift
+cargo build --release --workspace   # target/release/pixelift and target/release/pixelift-gui
 ```
 
-## Usage
+On Linux, building the desktop app needs the X11/Wayland development packages, for example
+`sudo apt install libxkbcommon-dev libgl1-mesa-dev libxcb-render0-dev libxcb-shape0-dev libxcb-xfixes0-dev`.
+
+## Desktop app
+
+Drag images, GIFs or whole folders into the window (or onto `pixelift-gui.exe`), choose the size and
+the kind of content, and press **Enhance**. When a file is done, **Compare** shows the original and
+the result side by side with a slider you can drag. The app is in English and Turkish; it follows
+the system language, and `PIXELIFT_LANG=en` or `PIXELIFT_LANG=tr` overrides it.
+
+Results are saved next to the originals with `_pixelift` added to the name, or into a folder you
+choose. The originals are never changed.
+
+## Command line
 
 ```sh
 pixelift photo.jpg                        # 2× upscale, writes photo_pixelift.jpg
@@ -71,8 +94,9 @@ pixelift old.jpg --auto-levels -f webp    # fix washed-out contrast, convert to 
 When you don't pass `-o`, pixelift writes next to the input and adds `_pixelift` to the file name.
 Existing files are skipped unless you pass `-y`.
 
-**On Windows without a terminal:** double-click `pixelift.exe` and drag images into the window that
-opens, or drop images straight onto `pixelift.exe`. The window stays open until you press Enter.
+If you double-click `pixelift.exe` on Windows, it opens the desktop app when `pixelift-gui.exe` is in
+the same folder. Otherwise it asks for images in a console window. You can also drop images straight
+onto `pixelift.exe`.
 
 ### Options
 
@@ -170,9 +194,9 @@ pixelift::anim::enhance_gif(
 Issues and pull requests are welcome. Before you send a PR, please run:
 
 ```sh
-cargo fmt
-cargo clippy --all-targets -- -D warnings
-cargo test
+cargo fmt --all
+cargo clippy --workspace --all-targets -- -D warnings
+cargo test --workspace
 ```
 
 ## License

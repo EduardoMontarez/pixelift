@@ -22,6 +22,7 @@ pub mod buffer;
 pub mod deblock;
 pub mod denoise;
 mod error;
+pub mod file;
 mod filters;
 pub mod io;
 pub mod levels;
@@ -60,6 +61,30 @@ pub enum Kind {
     Photo,
     Art,
     Pixel,
+}
+
+/// Default filter strengths for a [`Kind`].
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Strengths {
+    pub denoise: f32,
+    pub sharpen: f32,
+    pub antiring: f32,
+}
+
+impl Kind {
+    /// The strengths used when the user does not set them.
+    pub fn defaults(self) -> Strengths {
+        let (denoise, sharpen, antiring) = match self {
+            Kind::Photo => (0.15, 0.5, 0.5),
+            Kind::Art => (0.45, 0.8, 0.85),
+            Kind::Pixel => (0.0, 0.0, 0.0),
+        };
+        Strengths {
+            denoise,
+            sharpen,
+            antiring,
+        }
+    }
 }
 
 impl std::fmt::Display for Kind {
@@ -142,11 +167,11 @@ impl Options {
             Mode::Art => Kind::Art,
             Mode::Pixel => Kind::Pixel,
         };
-        let (denoise, sharpen, antiring) = match kind {
-            Kind::Photo => (0.15, 0.5, 0.5),
-            Kind::Art => (0.45, 0.8, 0.85),
-            Kind::Pixel => (0.0, 0.0, 0.0),
-        };
+        let Strengths {
+            denoise,
+            sharpen,
+            antiring,
+        } = kind.defaults();
         Plan {
             kind,
             filter: self.filter,

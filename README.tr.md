@@ -1,13 +1,15 @@
-# pixelift
+# <img src="assets/icon.png" width="40" alt=""> pixelift
 
 [![CI](https://github.com/EduardoMontarez/pixelift/actions/workflows/ci.yml/badge.svg)](https://github.com/EduardoMontarez/pixelift/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
 [English](README.md) · **Türkçe**
 
-**Görselleri ve animasyonlu GIF'leri büyüten ve kalitesini arttıran** hızlı bir komut satırı aracı
-(aynı zamanda bir Rust kütüphanesi). Tek, küçük bir çalıştırılabilir dosyadan oluşur: yapay zekâ
-modeli indirmez, GPU ya da Python gerektirmez.
+**Görselleri ve animasyonlu GIF'leri büyüten ve kalitesini arttıran** hızlı bir masaüstü uygulaması
+ve komut satırı aracı (aynı zamanda bir Rust kütüphanesi). Yapay zekâ modeli indirmez, GPU ya da
+Python gerektirmez: yalnızca iki küçük programdan oluşur.
+
+![pixelift masaüstü uygulaması](docs/app_tr.png)
 
 - **Fotoğraf ve çizimler**: halkalanma (ringing) bastırmalı Lanczos / bikübik büyütme, kenarları
   koruyan gürültü azaltma, JPEG blok izi giderme ve hale bırakmayan keskinleştirme.
@@ -40,13 +42,21 @@ Bütün örnekler `cargo run --release --example samples` komutuyla, kod tarafı
 ## Kurulum
 
 **Hazır dosyalar**: Windows, macOS ve Linux sürümleri
-[Releases](https://github.com/EduardoMontarez/pixelift/releases) sayfasında. İndirip arşivden çıkarın
-ve `pixelift` dosyasını `PATH` üzerindeki bir klasöre koyun.
+[Releases](https://github.com/EduardoMontarez/pixelift/releases) sayfasında. Her arşivde iki program
+vardır:
+
+- `pixelift-gui`: masaüstü uygulaması. Windows'ta `pixelift-gui.exe` dosyasına çift tıklayın.
+- `pixelift`: komut satırı aracı. `PATH` üzerindeki bir klasöre koyabilirsiniz.
+
+> Programlar dijital olarak imzalı değildir (imza sertifikası ücretlidir), bu yüzden Windows
+> SmartScreen ilk açılışta "Windows bilgisayarınızı korudu" diyebilir. **Ek bilgi → Yine de çalıştır**
+> seçeneğine tıklayın. Sürüm dosyaları bu kaynak koddan GitHub Actions tarafından derlenir.
 
 **Cargo ile** (Rust 1.88 veya üstü):
 
 ```sh
-cargo install --git https://github.com/EduardoMontarez/pixelift
+cargo install --git https://github.com/EduardoMontarez/pixelift pixelift       # komut satırı aracı
+cargo install --git https://github.com/EduardoMontarez/pixelift pixelift-gui   # masaüstü uygulaması
 ```
 
 **Kaynaktan derleme**:
@@ -54,10 +64,24 @@ cargo install --git https://github.com/EduardoMontarez/pixelift
 ```sh
 git clone https://github.com/EduardoMontarez/pixelift
 cd pixelift
-cargo build --release   # çıktı: target/release/pixelift
+cargo build --release --workspace   # target/release/pixelift ve target/release/pixelift-gui
 ```
 
-## Kullanım
+Linux'ta masaüstü uygulamasını derlemek için X11/Wayland geliştirme paketleri gerekir, örneğin
+`sudo apt install libxkbcommon-dev libgl1-mesa-dev libxcb-render0-dev libxcb-shape0-dev libxcb-xfixes0-dev`.
+
+## Masaüstü uygulaması
+
+Görselleri, GIF'leri ya da klasörleri pencereye (veya `pixelift-gui.exe` dosyasının üzerine)
+sürükleyin, boyutu ve içerik türünü seçip **İyileştir** düğmesine basın. Biten dosyalarda
+**Karşılaştır** düğmesi orijinali ve sonucu, sürüklenebilen bir kaydırıcıyla yan yana gösterir.
+Uygulama Türkçe ve İngilizcedir; sistem dilini izler, `PIXELIFT_LANG=tr` veya `PIXELIFT_LANG=en`
+ile değiştirilebilir.
+
+Sonuçlar orijinallerin yanına, dosya adına `_pixelift` eklenerek ya da seçtiğiniz bir klasöre
+kaydedilir. Orijinal dosyalara asla dokunulmaz.
+
+## Komut satırı
 
 ```sh
 pixelift foto.jpg                         # 2 kat büyütür, foto_pixelift.jpg dosyasını yazar
@@ -72,9 +96,9 @@ pixelift eski.jpg --auto-levels -f webp   # soluk kontrastı düzeltir, WebP'ye 
 `-o` vermezseniz çıktı, girdinin yanına dosya adına `_pixelift` eklenerek yazılır. Hedefte aynı adlı
 bir dosya varsa `-y` vermediğiniz sürece atlanır.
 
-**Windows'ta terminal kullanmadan:** `pixelift.exe` dosyasına çift tıklayıp açılan pencereye görselleri
-sürükleyin ya da görselleri doğrudan `pixelift.exe` dosyasının üzerine bırakın. Pencere siz Enter'a
-basana kadar açık kalır.
+Windows'ta `pixelift.exe` dosyasına çift tıklarsanız, aynı klasörde `pixelift-gui.exe` varsa masaüstü
+uygulaması açılır. Yoksa görselleri bir konsol penceresinde ister. Görselleri doğrudan
+`pixelift.exe` dosyasının üzerine de bırakabilirsiniz.
 
 ### Seçenekler
 
@@ -165,9 +189,9 @@ Hata bildirimleri ve pull request'ler memnuniyetle karşılanır. PR göndermede
 çalıştırın:
 
 ```sh
-cargo fmt
-cargo clippy --all-targets -- -D warnings
-cargo test
+cargo fmt --all
+cargo clippy --workspace --all-targets -- -D warnings
+cargo test --workspace
 ```
 
 ## Lisans

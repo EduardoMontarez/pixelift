@@ -10,7 +10,10 @@ use clap::{Parser, ValueEnum};
 use image::ImageFormat;
 use indicatif::{MultiProgress, ProgressBar, ProgressDrawTarget, ProgressStyle};
 
-use pixelift::anim::{self, GifOptions};
+use pixelift::anim::GifOptions;
+use pixelift::file::{
+    SaveOptions, extension_for, find_images, format_of, output_beside, process_file,
+};
 use pixelift::{Filter, Mode, Options, Size};
 
 /// Upscale and enhance images and animated GIFs.
@@ -160,8 +163,9 @@ struct Job {
 fn main() -> ExitCode {
     let from_explorer = desktop::started_from_explorer();
     let ok = if from_explorer && std::env::args_os().len() <= 1 {
-        // Double-clicked: ask for files instead of failing and closing.
-        interactive(&mut std::io::stdin().lock())
+        // Double-clicked: open the desktop app if it is installed next to us,
+        // otherwise ask for files in this window instead of failing and closing.
+        desktop::launch_gui() || interactive(&mut std::io::stdin().lock())
     } else {
         let ok = match Cli::try_parse() {
             Ok(cli) => execute(&cli),
@@ -278,52 +282,13 @@ fn options_from(cli: &Cli) -> Result<Options> {
     })
 }
 
-fn format_of(path: &Path) -> Option<ImageFormat> {
-    ImageFormat::from_path(path).ok()
-}
-
-fn extension_for(format: ImageFormat, input: &Path) -> String {
-    let original = input.extension().and_then(|e| e.to_str()).unwrap_or("");
-    if format_of(input) == Some(format) && !original.is_empty() {
-        return original.to_string();
-    }
-    format
-        .extensions_str()
-        .first()
-        .copied()
-        .unwrap_or("png")
-        .to_string()
-}
-
 /// Expands folders into image files. Returns `(file, folder it was found in)`.
 fn collect_inputs(cli: &Cli) -> Result<Vec<(PathBuf, Option<PathBuf>)>> {
-    fn walk(dir: &Path, recursive: bool, suffix: &str, out: &mut Vec<PathBuf>) -> Result<()> {
-        let mut entries: Vec<_> = std::fs::read_dir(dir)
-            .with_context(|| format!("cannot read folder {}", dir.display()))?
-            .filter_map(|e| e.ok().map(|e| e.path()))
-            .collect();
-        entries.sort();
-        for path in entries {
-            if path.is_dir() {
-                if recursive {
-                    walk(&path, recursive, suffix, out)?;
-                }
-            } else if pixelift::io::is_supported(&path) {
-                // Skip our own earlier results.
-                let stem = path.file_stem().and_then(|s| s.to_str()).unwrap_or("");
-                if suffix.is_empty() || !stem.ends_with(suffix) {
-                    out.push(path);
-                }
-            }
-        }
-        Ok(())
-    }
-
     let mut files = Vec::new();
     for input in &cli.inputs {
         if input.is_dir() {
-            let mut found = Vec::new();
-            walk(input, cli.recursive, &cli.suffix, &mut found)?;
+            let found = find_images(input, cli.recursive, &cli.suffix)
+                .with_context(|| format!("cannot read folder {}", input.display()))?;
             files.extend(found.into_iter().map(|f| (f, Some(input.clone()))));
         } else if input.is_file() {
             files.push((input.clone(), None));
@@ -365,11 +330,6 @@ fn plan_jobs(cli: &Cli) -> Result<Vec<Job>> {
             Some(f) => f,
             None => bail!("unknown format for {}", input.display()),
         };
-        let ext = extension_for(format, &input);
-        let stem = input
-            .file_stem()
-            .and_then(|s| s.to_str())
-            .unwrap_or("image");
         let output = match &cli.output {
             Some(dir) => {
                 let relative = base
@@ -377,9 +337,10 @@ fn plan_jobs(cli: &Cli) -> Result<Vec<Job>> {
                     .and_then(|b| input.strip_prefix(b).ok())
                     .map(Path::to_path_buf)
                     .unwrap_or_else(|| PathBuf::from(input.file_name().unwrap_or_default()));
-                dir.join(relative).with_extension(&ext)
+                dir.join(relative)
+                    .with_extension(extension_for(format, &input))
             }
-            None => input.with_file_name(format!("{stem}{}.{ext}", cli.suffix)),
+            None => output_beside(&input, &cli.suffix, format),
         };
         jobs.push(Job {
             input,
@@ -388,10 +349,6 @@ fn plan_jobs(cli: &Cli) -> Result<Vec<Job>> {
         });
     }
     Ok(jobs)
-}
-
-fn is_gif(path: &Path) -> bool {
-    format_of(path) == Some(ImageFormat::Gif)
 }
 
 fn describe(elapsed: Duration) -> String {
@@ -405,65 +362,54 @@ fn describe(elapsed: Duration) -> String {
 
 fn run_job(job: &Job, cli: &Cli, options: &Options, mp: &MultiProgress) -> Result<String> {
     let started = Instant::now();
-    if let Some(dir) = job.output.parent().filter(|d| !d.as_os_str().is_empty()) {
-        std::fs::create_dir_all(dir).with_context(|| format!("cannot create {}", dir.display()))?;
-    }
-
-    if is_gif(&job.input) && job.format == ImageFormat::Gif {
-        let bar = mp.add(ProgressBar::new(0));
-        bar.set_style(
-            ProgressStyle::with_template("  frames [{bar:30.cyan/blue}] {pos}/{len} {eta}")
-                .expect("valid template")
-                .progress_chars("=> "),
-        );
-        let progress = |done: usize, total: usize| {
-            bar.set_length(total as u64);
-            bar.set_position(done as u64);
-        };
-        let gif_options = GifOptions {
+    let bar = mp.add(ProgressBar::hidden());
+    bar.set_style(
+        ProgressStyle::with_template("  frames [{bar:30.cyan/blue}] {pos}/{len} {eta}")
+            .expect("valid template")
+            .progress_chars("=> "),
+    );
+    let progress = |done: usize, total: usize| {
+        if bar.is_hidden() {
+            bar.set_draw_target(ProgressDrawTarget::stderr());
+        }
+        bar.set_length(total as u64);
+        bar.set_position(done as u64);
+    };
+    let save = SaveOptions {
+        jpeg_quality: cli.jpeg_quality,
+        gif: GifOptions {
             quality: cli.gif_quality,
-        };
-        let result = anim::enhance_gif(&job.input, &job.output, options, gif_options, &progress);
-        bar.finish_and_clear();
-        mp.remove(&bar);
-        let summary = result?;
-        return Ok(format!(
-            "{} → {}  {}×{} → {}×{}  {} frames, {}  {}",
-            job.input.display(),
-            job.output.display(),
-            summary.input_size.0,
-            summary.input_size.1,
-            summary.output_size.0,
-            summary.output_size.1,
-            summary.frames,
-            summary.kind,
-            describe(started.elapsed()),
-        ));
-    }
+        },
+    };
+    let result = process_file(
+        &job.input,
+        &job.output,
+        job.format,
+        options,
+        save,
+        &progress,
+    );
+    bar.finish_and_clear();
+    mp.remove(&bar);
+    let report = result?;
 
-    let img = pixelift::io::load(&job.input)?;
-    let mut options = options.clone();
-    if options.deblock.is_none() && format_of(&job.input) == Some(ImageFormat::Jpeg) {
-        options.deblock = Some(0.5);
-    }
-    let plan = options.plan_for(&img);
-    let (w, h) = pixelift::target_size(options.size, img.width(), img.height())?;
-    let out = pixelift::enhance(&img, &plan, w, h);
-    pixelift::io::save(&out, &job.output, job.format, cli.jpeg_quality)?;
-    let note = if is_gif(&job.input) {
+    let detail = match report.frames {
+        Some(n) => format!("{n} frames, {}", report.kind),
+        None => report.kind.to_string(),
+    };
+    let note = if report.first_frame_only {
         "  (first frame only)"
     } else {
         ""
     };
     Ok(format!(
-        "{} → {}  {}×{} → {}×{}  {}  {}{note}",
+        "{} → {}  {}×{} → {}×{}  {detail}  {}{note}",
         job.input.display(),
         job.output.display(),
-        img.width(),
-        img.height(),
-        w,
-        h,
-        plan.kind,
+        report.input_size.0,
+        report.input_size.1,
+        report.output_size.0,
+        report.output_size.1,
         describe(started.elapsed()),
     ))
 }

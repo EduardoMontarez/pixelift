@@ -1,0 +1,19 @@
+[package]
+name = "pixelift-gui"
+version.workspace = true
+edition.workspace = true
+rust-version = "1.88"
+description = "Desktop app for pixelift: upscale and enhance images and animated GIFs"
+license.workspace = true
+repository.workspace = true
+publish = false
+
+[dependencies]
+pixelift = { path = ".." }
+image.workspace = true
+eframe = "0.33.3"
+rfd = "0.17.2"
+sys-locale = "0.3.2"
+
+[build-dependencies]
+winresource = "0.1"
