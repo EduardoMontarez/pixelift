@@ -1352,7 +1352,10 @@ fn load_system_font(fonts: &mut egui::FontDefinitions, name: &str, file: &str) -
 /// Segoe UI on Windows for a native look; egui's built-in font elsewhere.
 fn setup_fonts(ctx: &egui::Context) {
     let mut fonts = egui::FontDefinitions::default();
+    // Only Windows adds system fonts to these lists.
+    #[cfg_attr(not(windows), allow(unused_mut))]
     let mut regular = fonts.families[&FontFamily::Proportional].clone();
+    #[cfg_attr(not(windows), allow(unused_mut))]
     let mut strong = regular.clone();
     #[cfg(windows)]
     {
