@@ -72,6 +72,10 @@ pixelift eski.jpg --auto-levels -f webp   # soluk kontrastı düzeltir, WebP'ye 
 `-o` vermezseniz çıktı, girdinin yanına dosya adına `_pixelift` eklenerek yazılır. Hedefte aynı adlı
 bir dosya varsa `-y` vermediğiniz sürece atlanır.
 
+**Windows'ta terminal kullanmadan:** `pixelift.exe` dosyasına çift tıklayıp açılan pencereye görselleri
+sürükleyin ya da görselleri doğrudan `pixelift.exe` dosyasının üzerine bırakın. Pencere siz Enter'a
+basana kadar açık kalır.
+
 ### Seçenekler
 
 | Seçenek | Açıklama |

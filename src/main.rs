@@ -1,3 +1,6 @@
+mod desktop;
+
+use std::io::BufRead;
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 use std::time::{Duration, Instant};
@@ -155,15 +158,82 @@ struct Job {
 }
 
 fn main() -> ExitCode {
-    let cli = Cli::parse();
-    match run(&cli) {
-        Ok(true) => ExitCode::SUCCESS,
-        Ok(false) => ExitCode::FAILURE,
+    let from_explorer = desktop::started_from_explorer();
+    let ok = if from_explorer && std::env::args_os().len() <= 1 {
+        // Double-clicked: ask for files instead of failing and closing.
+        interactive(&mut std::io::stdin().lock())
+    } else {
+        let ok = match Cli::try_parse() {
+            Ok(cli) => execute(&cli),
+            Err(e) => {
+                let _ = e.print();
+                !e.use_stderr()
+            }
+        };
+        // Files dropped onto the exe: keep the window open to show results.
+        if from_explorer {
+            desktop::pause();
+        }
+        ok
+    };
+    if ok {
+        ExitCode::SUCCESS
+    } else {
+        ExitCode::FAILURE
+    }
+}
+
+fn execute(cli: &Cli) -> bool {
+    match run(cli) {
+        Ok(ok) => ok,
         Err(e) => {
             eprintln!("error: {e:#}");
-            ExitCode::FAILURE
+            false
         }
     }
+}
+
+/// Simple prompt-driven mode for people who start pixelift by double-clicking.
+fn interactive(input: &mut impl BufRead) -> bool {
+    println!(
+        "pixelift {} - upscale and enhance images and animated GIFs",
+        env!("CARGO_PKG_VERSION")
+    );
+    println!("Results are saved next to the originals with \"_pixelift\" added to the name.");
+    let mut all_ok = true;
+    loop {
+        println!("\nDrag images or folders into this window and press Enter (just Enter quits).");
+        let Some(line) = desktop::read_line(input, "> ") else {
+            break;
+        };
+        let paths = desktop::split_paths(&line);
+        if paths.is_empty() {
+            break;
+        }
+        let scale = loop {
+            let Some(answer) = desktop::read_line(input, "Scale factor [2]: ") else {
+                return all_ok;
+            };
+            if answer.is_empty() {
+                break 2.0;
+            }
+            match answer.replace(',', ".").parse::<f32>() {
+                Ok(s) if s > 0.0 && s <= 16.0 => break s,
+                _ => println!("Please enter a number between 0 and 16, for example 2 or 4."),
+            }
+        };
+        let mut args = vec!["pixelift".to_string()];
+        args.extend(paths);
+        args.extend(["-s".to_string(), scale.to_string(), "-y".to_string()]);
+        all_ok &= match Cli::try_parse_from(&args) {
+            Ok(cli) => execute(&cli),
+            Err(e) => {
+                let _ = e.print();
+                false
+            }
+        };
+    }
+    all_ok
 }
 
 fn options_from(cli: &Cli) -> Result<Options> {
@@ -477,5 +547,27 @@ fn same_file(a: &Path, b: &Path) -> bool {
     match (a.canonicalize(), b.canonicalize()) {
         (Ok(a), Ok(b)) => a == b,
         _ => false,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn interactive_mode_processes_dropped_file() {
+        let dir = std::env::temp_dir().join(format!("pixelift-interactive-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(dir.join("with space")).unwrap();
+        let input = dir.join("with space").join("pic.png");
+        image::RgbaImage::from_pixel(10, 6, image::Rgba([90, 120, 200, 255]))
+            .save(&input)
+            .unwrap();
+
+        // Dropped path (quoted, as Windows does), an invalid answer, then "3", then quit.
+        let typed = format!("\"{}\"\nabc\n3\n\n", input.display());
+        assert!(interactive(&mut typed.as_bytes()));
+        let out = image::open(dir.join("with space").join("pic_pixelift.png")).unwrap();
+        assert_eq!((out.width(), out.height()), (30, 18));
     }
 }

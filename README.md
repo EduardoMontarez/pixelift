@@ -71,6 +71,9 @@ pixelift old.jpg --auto-levels -f webp    # fix washed-out contrast, convert to 
 When you don't pass `-o`, pixelift writes next to the input and adds `_pixelift` to the file name.
 Existing files are skipped unless you pass `-y`.
 
+**On Windows without a terminal:** double-click `pixelift.exe` and drag images into the window that
+opens, or drop images straight onto `pixelift.exe`. The window stays open until you press Enter.
+
 ### Options
 
 | Option | Description |
