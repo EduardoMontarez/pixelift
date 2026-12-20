@@ -2757,6 +2757,7 @@ dependencies = [
  "eframe",
  "image",
  "pixelift",
+ "raw-window-handle",
  "rfd",
  "sys-locale",
  "winresource",

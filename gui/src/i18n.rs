@@ -30,7 +30,6 @@ impl Lang {
 }
 
 pub struct Text {
-    pub subtitle: &'static str,
     pub drop_title: &'static str,
     pub drop_hint: &'static str,
     pub drop_here: &'static str,
@@ -65,6 +64,7 @@ pub struct Text {
     pub jpeg_quality: &'static str,
     pub reset: &'static str,
     pub output: &'static str,
+    pub save_to: &'static str,
     pub format: &'static str,
     pub same_format: &'static str,
     pub save_beside: &'static str,
@@ -103,7 +103,6 @@ pub struct Text {
 }
 
 pub const EN: Text = Text {
-    subtitle: "Upscale and enhance images and GIFs",
     drop_title: "Drop images or GIFs here",
     drop_hint: "or click to choose files",
     drop_here: "Drop to add",
@@ -138,6 +137,7 @@ pub const EN: Text = Text {
     jpeg_quality: "JPEG quality",
     reset: "Reset to defaults",
     output: "Output",
+    save_to: "Save to",
     format: "Format",
     same_format: "Same as original",
     save_beside: "Next to the original",
@@ -176,7 +176,6 @@ pub const EN: Text = Text {
 };
 
 pub const TR: Text = Text {
-    subtitle: "Görselleri ve GIF'leri büyüt, kalitesini arttır",
     drop_title: "Görselleri veya GIF'leri buraya bırak",
     drop_hint: "ya da dosya seçmek için tıkla",
     drop_here: "Eklemek için bırak",
@@ -211,6 +210,7 @@ pub const TR: Text = Text {
     jpeg_quality: "JPEG kalitesi",
     reset: "Varsayılanlara dön",
     output: "Çıktı",
+    save_to: "Kaydetme yeri",
     format: "Biçim",
     same_format: "Orijinalle aynı",
     save_beside: "Orijinalin yanına",
