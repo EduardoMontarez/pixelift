@@ -21,6 +21,38 @@ animated GIFs**. No AI model downloads, no GPU, no Python: just two small progra
 - **Fast**: multithreaded. A 2400×1500 → 4800×3000 upscale takes under half a second on a
   20-thread desktop CPU.
 
+## Quick start
+
+**Windows**
+
+1. Open the [latest release](https://github.com/EduardoMontarez/pixelift/releases/latest) and
+   download the file that ends in `windows-msvc.zip`.
+2. Right-click the zip, choose **Extract All**, and open the extracted folder.
+3. Double-click `pixelift-gui.exe`. If Windows says "Windows protected your PC", click
+   **More info**, then **Run anyway** ([why this happens](#about-the-windows-warning)).
+4. Drag your images, GIFs or a whole folder into the window, or click the empty area to pick files.
+5. Pick a size (2× is the default) and press **Enhance**.
+6. When a file shows **Done**, press **Compare** and drag the slider to see the original and the
+   result side by side. **Show in folder** opens the folder with the new file selected.
+
+The results are saved next to the originals as `name_pixelift.png` (or `.jpg`, `.gif` and so on).
+The originals are never changed.
+
+**macOS and Linux**
+
+Download the `.tar.gz` for your system from the same page (`aarch64-apple-darwin` for Apple
+silicon Macs, `x86_64-apple-darwin` for Intel Macs, `x86_64-unknown-linux-gnu` for Linux), extract
+it and start the app from a terminal:
+
+```sh
+tar xzf pixelift-*.tar.gz
+cd pixelift-*/
+./pixelift-gui
+```
+
+If macOS refuses to open it because the developer can't be verified, run
+`xattr -d com.apple.quarantine pixelift-gui pixelift` in that folder once.
+
 ## Before and after
 
 A 320×200 JPEG (quality 45) enlarged 4×. The crops are shown at 100%.
@@ -38,18 +70,35 @@ A 32×32 pixel-art GIF enlarged 6× (pixelift detected it as pixel art automatic
 
 All samples are generated procedurally by `cargo run --release --example samples`.
 
-## Installation
+## Desktop app settings
 
-**Prebuilt binaries** for Windows, macOS and Linux are on the
-[Releases](https://github.com/EduardoMontarez/pixelift/releases) page. Each download contains two
-programs:
+| Setting | What it does |
+|---|---|
+| **Size** | How much bigger the result is. 1× keeps the size and only cleans the image up. **Custom** takes any value from 1× to 8×. |
+| **Content** | **Automatic** spots pixel art and treats everything else as a photo. **Drawing / anime** gives illustrations and screenshots cleaner lines. **Pixel art** keeps sprites and retro graphics crisp, with no new colours. |
+| **Sharpness** | How strongly edges are sharpened. 0 turns it off. |
+| **Noise removal** | Smooths grain and compression noise. Higher values look cleaner but softer. |
+| **Auto contrast** | Stretches the brightness range of faded or washed-out images. |
+| **Format** | Keep the original format, or save as PNG, JPG, WebP or GIF. |
+| **Save to** | Next to the original, or into a folder you choose. |
+| **Overwrite existing files** | Replaces earlier results with the same name. Turn it off to skip them instead. |
+| **Advanced** | Resampling filter, halo suppression, JPEG block removal, GIF colour quality and JPEG quality. The defaults suit most images, and **Reset to defaults** puts them back. |
 
-- `pixelift-gui`: the desktop app. On Windows, double-click `pixelift-gui.exe`.
-- `pixelift`: the command-line tool. Put it somewhere on your `PATH`.
+The app is in English and Turkish. It follows the system language; **EN / TR** in the title bar
+switches it, and the `PIXELIFT_LANG=en` or `PIXELIFT_LANG=tr` environment variable sets it at start.
 
-> The binaries are not code-signed (a signing certificate costs money), so Windows SmartScreen may
-> say "Windows protected your PC" the first time. Click **More info → Run anyway**. The release
-> binaries are built from this source code by GitHub Actions.
+Every release download contains two programs: `pixelift-gui`, the desktop app, and `pixelift`, the
+command-line tool described [below](#command-line).
+
+### About the Windows warning
+
+The programs are not code-signed, because a signing certificate costs money. Windows SmartScreen
+warns about new unsigned programs the first time they run. The release files are built from this
+source code by GitHub Actions, and every build is listed on the
+[Actions](https://github.com/EduardoMontarez/pixelift/actions) page. You can also build them
+yourself, as shown below.
+
+## Other ways to install
 
 **With Cargo** (Rust 1.88 or newer):
 
@@ -68,16 +117,6 @@ cargo build --release --workspace   # target/release/pixelift and target/release
 
 On Linux, building the desktop app needs the X11/Wayland development packages, for example
 `sudo apt install libxkbcommon-dev libgl1-mesa-dev libxcb-render0-dev libxcb-shape0-dev libxcb-xfixes0-dev`.
-
-## Desktop app
-
-Drag images, GIFs or whole folders into the window (or onto `pixelift-gui.exe`), choose the size and
-the kind of content, and press **Enhance**. When a file is done, **Compare** shows the original and
-the result side by side with a slider you can drag. The app is in English and Turkish; it follows
-the system language, and `PIXELIFT_LANG=en` or `PIXELIFT_LANG=tr` overrides it.
-
-Results are saved next to the originals with `_pixelift` added to the name, or into a folder you
-choose. The originals are never changed.
 
 ## Command line
 

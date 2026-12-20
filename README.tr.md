@@ -22,6 +22,40 @@ Python gerektirmez: yalnızca iki küçük programdan oluşur.
 - **Hızlı**: çok çekirdekli çalışır. 20 iş parçacıklı bir masaüstü işlemcide 2400×1500 → 4800×3000
   büyütme yarım saniyenin altında sürer.
 
+## Hızlı başlangıç
+
+**Windows**
+
+1. [Son sürüm](https://github.com/EduardoMontarez/pixelift/releases/latest) sayfasını açın ve adı
+   `windows-msvc.zip` ile biten dosyayı indirin.
+2. Zip dosyasına sağ tıklayıp **Tümünü ayıkla**'yı seçin ve çıkan klasörü açın.
+3. `pixelift-gui.exe` dosyasına çift tıklayın. Windows "Windows bilgisayarınızı korudu" derse
+   **Ek bilgi**'ye, ardından **Yine de çalıştır**'a tıklayın
+   ([bu uyarı neden çıkıyor](#windows-uyarısı-hakkında)).
+4. Görselleri, GIF'leri ya da bir klasörü pencereye sürükleyin veya dosya seçmek için boş alana
+   tıklayın.
+5. Boyutu seçin (varsayılan 2×) ve **İyileştir** düğmesine basın.
+6. Dosyada **Bitti** yazınca **Karşılaştır**'a basın ve kaydırıcıyı sürükleyerek orijinali ve
+   sonucu yan yana görün. **Klasörde göster** yeni dosyayı seçili hâlde klasöründe açar.
+
+Sonuçlar orijinallerin yanına `ad_pixelift.png` (ya da `.jpg`, `.gif` vb.) olarak kaydedilir.
+Orijinal dosyalara asla dokunulmaz.
+
+**macOS ve Linux**
+
+Aynı sayfadan sisteminize uygun `.tar.gz` dosyasını indirin (Apple işlemcili Mac için
+`aarch64-apple-darwin`, Intel Mac için `x86_64-apple-darwin`, Linux için `x86_64-unknown-linux-gnu`),
+açın ve uygulamayı terminalden başlatın:
+
+```sh
+tar xzf pixelift-*.tar.gz
+cd pixelift-*/
+./pixelift-gui
+```
+
+macOS "geliştirici doğrulanamadı" diyerek açmazsa, o klasörde bir kez
+`xattr -d com.apple.quarantine pixelift-gui pixelift` komutunu çalıştırın.
+
 ## Önce ve sonra
 
 320×200 boyutunda bir JPEG (kalite 45), 4 kat büyütülmüş hâli. Kırpımlar %100 boyutta gösteriliyor.
@@ -39,18 +73,34 @@ Python gerektirmez: yalnızca iki küçük programdan oluşur.
 
 Bütün örnekler `cargo run --release --example samples` komutuyla, kod tarafından çizilerek üretilir.
 
-## Kurulum
+## Masaüstü uygulaması ayarları
 
-**Hazır dosyalar**: Windows, macOS ve Linux sürümleri
-[Releases](https://github.com/EduardoMontarez/pixelift/releases) sayfasında. Her arşivde iki program
-vardır:
+| Ayar | Ne işe yarar |
+|---|---|
+| **Boyut** | Sonucun kaç kat büyük olacağı. 1× boyutu korur, yalnızca görseli temizler. **Özel** 1× ile 8× arasında istediğiniz değeri alır. |
+| **İçerik** | **Otomatik** piksel art'ı tanır, geri kalan her şeyi fotoğraf olarak işler. **Çizim / anime** çizimlerde ve ekran görüntülerinde çizgileri temizler. **Piksel art** sprite'ları ve retro grafikleri keskin tutar, yeni renk eklemez. |
+| **Keskinlik** | Kenarların ne kadar keskinleştirileceği. 0 kapatır. |
+| **Gürültü azaltma** | Grenleri ve sıkıştırma gürültüsünü yumuşatır. Yüksek değerler daha temiz ama daha yumuşak görünür. |
+| **Otomatik kontrast** | Soluk görselin parlaklık aralığını genişletir. |
+| **Biçim** | Orijinal biçimi korur ya da PNG, JPG, WebP veya GIF olarak kaydeder. |
+| **Kaydetme yeri** | Orijinalin yanına ya da seçtiğiniz bir klasöre. |
+| **Var olan dosyaların üzerine yaz** | Aynı adlı eski sonuçların yerine yenisini yazar. Kapatırsanız o dosyalar atlanır. |
+| **Gelişmiş** | Örnekleme filtresi, hale bastırma, JPEG blok temizleme, GIF renk kalitesi ve JPEG kalitesi. Varsayılanlar çoğu görsele uyar; **Varsayılanlara dön** hepsini geri alır. |
 
-- `pixelift-gui`: masaüstü uygulaması. Windows'ta `pixelift-gui.exe` dosyasına çift tıklayın.
-- `pixelift`: komut satırı aracı. `PATH` üzerindeki bir klasöre koyabilirsiniz.
+Uygulama Türkçe ve İngilizcedir. Sistem dilini izler; başlık çubuğundaki **EN / TR** dili
+değiştirir, `PIXELIFT_LANG=tr` veya `PIXELIFT_LANG=en` ortam değişkeni de açılıştaki dili belirler.
 
-> Programlar dijital olarak imzalı değildir (imza sertifikası ücretlidir), bu yüzden Windows
-> SmartScreen ilk açılışta "Windows bilgisayarınızı korudu" diyebilir. **Ek bilgi → Yine de çalıştır**
-> seçeneğine tıklayın. Sürüm dosyaları bu kaynak koddan GitHub Actions tarafından derlenir.
+Her sürüm arşivinde iki program vardır: masaüstü uygulaması `pixelift-gui` ve
+[aşağıda](#komut-satırı) anlatılan komut satırı aracı `pixelift`.
+
+### Windows uyarısı hakkında
+
+Programlar dijital olarak imzalı değildir, çünkü imza sertifikası ücretlidir. Windows SmartScreen,
+imzasız yeni programlar ilk kez açıldığında uyarı gösterir. Sürüm dosyaları bu kaynak koddan GitHub
+Actions tarafından derlenir ve her derleme [Actions](https://github.com/EduardoMontarez/pixelift/actions)
+sayfasında görünür. İsterseniz aşağıdaki gibi kendiniz de derleyebilirsiniz.
+
+## Diğer kurulum yolları
 
 **Cargo ile** (Rust 1.88 veya üstü):
 
@@ -69,17 +119,6 @@ cargo build --release --workspace   # target/release/pixelift ve target/release/
 
 Linux'ta masaüstü uygulamasını derlemek için X11/Wayland geliştirme paketleri gerekir, örneğin
 `sudo apt install libxkbcommon-dev libgl1-mesa-dev libxcb-render0-dev libxcb-shape0-dev libxcb-xfixes0-dev`.
-
-## Masaüstü uygulaması
-
-Görselleri, GIF'leri ya da klasörleri pencereye (veya `pixelift-gui.exe` dosyasının üzerine)
-sürükleyin, boyutu ve içerik türünü seçip **İyileştir** düğmesine basın. Biten dosyalarda
-**Karşılaştır** düğmesi orijinali ve sonucu, sürüklenebilen bir kaydırıcıyla yan yana gösterir.
-Uygulama Türkçe ve İngilizcedir; sistem dilini izler, `PIXELIFT_LANG=tr` veya `PIXELIFT_LANG=en`
-ile değiştirilebilir.
-
-Sonuçlar orijinallerin yanına, dosya adına `_pixelift` eklenerek ya da seçtiğiniz bir klasöre
-kaydedilir. Orijinal dosyalara asla dokunulmaz.
 
 ## Komut satırı
 
